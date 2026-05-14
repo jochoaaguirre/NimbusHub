@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Nimbus Hub - CRUD Cloud</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --accent: #0f62fe; --max-width: 1000px; }
+    body {
+      font-family: "Segoe UI", sans-serif;
+      min-height: 100vh;
+      background: url('src/background.jpg') no-repeat center center fixed;
+      background-size: cover;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      width: 100%;
+      height: 72px;
+      background: linear-gradient(90deg, #0f62fe, #6f8cff);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      position: fixed;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+    }
+    .header-content {
+      width: 100%;
+      max-width: var(--max-width);
+      margin: 0 auto;
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .header-content img { width: 50px; height: 50px; background: rgba(255,255,255,0.2); border-radius: 10px; padding: 5px; }
+    .main-wrapper { flex: 1; display: flex; align-items: center; justify-content: center; padding: 100px 20px 40px 20px; }
+    .container {
+      width: 100%;
+      max-width: 600px;
+      background: rgba(255,255,255,0.95);
+      backdrop-filter: blur(5px);
+      border-radius: 16px;
+      padding: 30px;
+      text-align: center;
+    }
+    .form-group { text-align: left; margin-top: 20px; }
+    input, textarea {
+      width: 100%;
+      padding: 12px;
+      margin-bottom: 10px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+    }
+    .btn {
+      display: inline-block;
+      padding: 12px 24px;
+      background: #111827;
+      color: #fff;
+      text-decoration: none;
+      border-radius: 10px;
+      cursor: pointer;
+      border: none;
+      width: 100%;
+      font-weight: 600;
+    }
+    .card {
+      background: #fff;
+      padding: 15px;
+      margin-top: 15px;
+      border-radius: 10px;
+      text-align: left;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    footer { width: 100%; padding: 20px; display: flex; justify-content: center; }
+    .contact-card {
+      width: 100%;
+      max-width: 500px;
+      background: rgba(255, 255, 255, 0.9);
+      border-radius: 15px;
+      padding: 20px;
+      text-align: center;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-content">
+      <img src="src/logo.png" alt="Logo">
+      <h1>Nimbus Hub</h1>
+    </div>
+  </header>
+
+  <div class="main-wrapper">
+    <main class="container">
+      <h2>Gestión de Recursos Cloud</h2>
+      <div class="form-group">
+        <input type="hidden" id="form-id">
+        <input type="text" id="form-nombre" placeholder="Nombre del recurso">
+        <textarea id="form-desc" placeholder="Descripción del recurso"></textarea>
+        <button class="btn" onclick="guardar()">Guardar Registro</button>
+      </div>
+      <div id="lista"></div>
+    </main>
+  </div>
+
+  <footer>
+    <div class="contact-card">
+      <p><b>Curso:</b> Conceptualización de servicios en la nube</p>
+      <p><b>Nombre:</b> Juan Pablo Ochoa</p>
+      <p><b>Código:</b> 300010723</p>
+      <p><b>Correo:</b> jochoaaguirre@gmail.com</p>
+    </div>
+  </footer>
+
+  <script>
+    async function cargar() {
+      const res = await fetch('/api/registros');
+      const datos = await res.json();
+      document.getElementById('lista').innerHTML = datos.map(r => `
+        <div class="card">
+          <strong>${r.nombre}</strong><br>${r.descripcion}<br>
+          <button onclick="editar(${r.id})" style="color:blue; border:none; background:none; cursor:pointer;">Editar</button>
+          <button onclick="eliminar(${r.id})" style="color:red; border:none; background:none; cursor:pointer; margin-left:10px;">Eliminar</button>
+        </div>
+      `).join('');
+    }
+
+    async function guardar() {
+      const id = document.getElementById('form-id').value;
+      const nombre = document.getElementById('form-nombre').value;
+      const descripcion = document.getElementById('form-desc').value;
+      const url = id ? `/api/registros/${id}` : '/api/registros';
+      await fetch(url, {
+        method: id ? 'PUT' : 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({nombre, descripcion})
+      });
+      document.getElementById('form-id').value = "";
+      document.getElementById('form-nombre').value = "";
+      document.getElementById('form-desc').value = "";
+      cargar();
+    }
+
+    async function editar(id) {
+      const res = await fetch(`/api/registros/${id}`);
+      const r = await res.json();
+      document.getElementById('form-id').value = r.id;
+      document.getElementById('form-nombre').value = r.nombre;
+      document.getElementById('form-desc').value = r.descripcion;
+    }
+
+    async function eliminar(id) {
+      if(confirm('¿Eliminar?')) {
+        await fetch(`/api/registros/${id}`, {method: 'DELETE'});
+        cargar();
+      }
+    }
+
+    window.onload = cargar;
+  </script>
+</body>
+</html>
